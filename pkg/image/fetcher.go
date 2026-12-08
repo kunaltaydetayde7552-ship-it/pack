@@ -320,7 +320,7 @@ func (f *Fetcher) pullImage(ctx context.Context, imageID string, target *dist.Ta
 	}
 
 	writer := logging.GetWriterForLevel(f.logger, logging.InfoLevel)
-	termFd, isTerm := term.IsTerminal(writer)
+	termFd, isTerm := term.IsInteractive(writer)
 
 	err = jsonmessage.DisplayJSONMessagesStream(pullResult, &colorizedWriter{writer}, termFd, isTerm, nil)
 	if err != nil {
@@ -370,7 +370,10 @@ func (w *colorizedWriter) Write(p []byte) (n int, err error) {
 	for pattern, colorize := range colorizers {
 		msg = strings.ReplaceAll(msg, pattern, colorize(pattern))
 	}
-	return w.writer.Write([]byte(msg))
+	if _, err := w.writer.Write([]byte(msg)); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }
 
 // WrapDockerClient wraps a moby docker client to match our DockerClient interface
